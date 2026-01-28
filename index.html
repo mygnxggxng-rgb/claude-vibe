@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bankr AI - Claude Analytics Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .chat-message {
+            animation: slideIn 0.3s ease-out;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .pulse-dot {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Navigation -->
+    <nav class="gradient-bg text-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <h1 class="text-2xl font-bold">🦞 Bankr AI</h1>
+                    <span class="ml-3 text-sm opacity-90">Powered by Claude + Clawdbot</span>
+                </div>
+                <div id="userInfo" class="hidden items-center space-x-4">
+                    <span id="userName" class="text-sm"></span>
+                    <button onclick="logout()" class="bg-white/20 hover:bg-white/30 px-4 py-2 rounded-lg text-sm transition">
+                        Logout
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Login Screen -->
+    <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full">
+            <div class="text-center mb-8">
+                <h2 class="text-3xl font-bold text-gray-800 mb-2">Welcome to Bankr AI</h2>
+                <p class="text-gray-600">AI-powered crypto trading platform</p>
+            </div>
+
+            <div class="space-y-4">
+                <!-- Claude API Key -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Claude API Key
+                    </label>
+                    <input 
+                        type="password" 
+                        id="claudeApiKey"
+                        placeholder="sk-ant-..."
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                    />
+                    <p class="text-xs text-gray-500 mt-1">Get from console.anthropic.com</p>
+                </div>
+
+                <!-- Bankr Wallet Address -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Bankr Wallet Address (Optional)
+                    </label>
+                    <input 
+                        type="text" 
+                        id="walletAddress"
+                        placeholder="0x..."
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                    />
+                    <p class="text-xs text-gray-500 mt-1">Connected wallet on bankr.bot</p>
+                </div>
+
+                <button 
+                    onclick="login()" 
+                    class="w-full gradient-bg text-white py-3 rounded-lg font-semibold hover:opacity-90 transition"
+                >
+                    Start Trading
+                </button>
+
+                <div class="text-center text-xs text-gray-500">
+                    <p>Need Bankr access? <a href="https://bankr.bot" target="_blank" class="text-purple-600 hover:underline">Visit bankr.bot</a></p>
+                    <p class="mt-1">Claude API: <a href="https://console.anthropic.com" target="_blank" class="text-purple-600 hover:underline">Get API key</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Dashboard -->
+    <div id="dashboard" class="hidden">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                
+                <!-- Left Sidebar -->
+                <div class="lg:col-span-1 space-y-6">
+                    <!-- Portfolio Overview -->
+                    <div class="bg-white rounded-xl shadow-md p-6">
+                        <h3 class="text-lg font-semibold mb-4">💼 Portfolio</h3>
+                        <div id="portfolio" class="space-y-3">
+                            <div class="text-sm text-gray-600">Loading portfolio...</div>
+                        </div>
+                        <button onclick="refreshPortfolio()" class="mt-4 w-full bg-purple-100 text-purple-700 py-2 rounded-lg text-sm hover:bg-purple-200 transition">
+                            🔄 Refresh Balance
+                        </button>
+                    </div>
+
+                    <!-- Quick Actions -->
+                    <div class="bg-white rounded-xl shadow-md p-6">
+                        <h3 class="text-lg font-semibold mb-4">⚡ Quick Actions</h3>
+                        <div class="space-y-2">
+                            <button onclick="quickAction('market_analysis')" class="w-full bg-blue-500 text-white py-3 rounded-lg hover:bg-blue-600 transition">
+                                📊 Market Analysis
+                            </button>
+                            <button onclick="quickAction('portfolio_review')" class="w-full bg-green-500 text-white py-3 rounded-lg hover:bg-green-600 transition">
+                                📈 Portfolio Review
+                            </button>
+                            <button onclick="quickAction('risk_assessment')" class="w-full bg-yellow-500 text-white py-3 rounded-lg hover:bg-yellow-600 transition">
+                                ⚠️ Risk Assessment
+                            </button>
+                            <button onclick="quickAction('trading_ideas')" class="w-full bg-purple-500 text-white py-3 rounded-lg hover:bg-purple-600 transition">
+                                💡 Trading Ideas
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Bankr Skill Status -->
+                    <div class="bg-white rounded-xl shadow-md p-6">
+                        <h3 class="text-lg font-semibold mb-4">🦞 Bankr Skill</h3>
+                        <div id="skillStatus" class="space-y-2 text-sm">
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600">Status:</span>
+                                <span class="text-green-600 font-semibold">Active</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600">Version:</span>
+                                <span class="font-mono text-xs">1.0.0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main Chat Area -->
+                <div class="lg:col-span-2">
+                    <div class="bg-white rounded-xl shadow-md h-[calc(100vh-12rem)] flex flex-col">
+                        <!-- Chat Header -->
+                        <div class="border-b p-4 flex items-center justify-between">
+                            <div>
+                                <h3 class="font-semibold text-lg">Claude AI + Bankr Skill</h3>
+                                <p class="text-sm text-gray-500">AI trading analyst with execution</p>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <div class="pulse-dot w-3 h-3 bg-green-500 rounded-full"></div>
+                                <span class="text-xs text-green-600">Online</span>
+                            </div>
+                        </div>
+
+                        <!-- Chat Messages -->
+                        <div id="chatMessages" class="flex-1 overflow-y-auto p-6 space-y-4">
+                            <div class="chat-message bg-purple-100 rounded-lg p-4 max-w-md">
+                                <p class="text-sm font-medium text-purple-900 mb-1">Claude AI</p>
+                                <p class="text-gray-800">👋 Hi! I'm Claude with Bankr trading capabilities.</p>
+                                <ul class="text-sm text-gray-700 mt-2 space-y-1 ml-4">
+                                    <li>• Execute trades on Base, Ethereum, Solana</li>
+                                    <li>• Market analysis & insights</li>
+                                    <li>• Portfolio optimization</li>
+                                    <li>• Risk management</li>
+                                </ul>
+                                <p class="text-gray-800 mt-2">Try: "Buy 0.1 ETH" or "Analyze BTC price"</p>
+                            </div>
+                        </div>
+
+                        <!-- Chat Input -->
+                        <div class="border-t p-4">
+                            <div class="flex space-x-2">
+                                <input 
+                                    type="text" 
+                                    id="chatInput"
+                                    placeholder="Ask: 'Buy 100 USDC worth of ETH' or 'What's the market looking like?'"
+                                    class="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                    onkeypress="if(event.key === 'Enter') sendMessage()"
+                                />
+                                <button 
+                                    onclick="sendMessage()" 
+                                    class="gradient-bg text-white px-6 py-3 rounded-lg font-semibold hover:opacity-90 transition"
+                                >
+                                    Send
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State
+        const state = {
+            claudeApiKey: '',
+            walletAddress: '',
+            conversationHistory: [],
+            portfolio: {}
+        };
+
+        // Bankr Skill System Prompt
+        const BANKR_SKILL_PROMPT = `You are Claude with the Bankr trading skill enabled. You can:
+
+1. Execute crypto trades on multiple chains (Base, Ethereum, Solana, Polygon)
+2. Check wallet balances and portfolio
+3. Analyze market conditions
+4. Provide trading recommendations
+
+When executing trades, format as:
+[BANKR_ACTION: {action}|{token}|{amount}|{chain}]
+
+Actions: buy, sell, swap, check_balance
+Example: [BANKR_ACTION: buy|ETH|0.1|base]
+
+Supported chains: base, ethereum, solana, polygon
+Popular tokens: ETH, BTC, SOL, USDC, USDT, MATIC
+
+Always confirm trade details before execution and explain your reasoning.`;
+
+        // Login
+        function login() {
+            const claudeKey = document.getElementById('claudeApiKey').value;
+            const wallet = document.getElementById('walletAddress').value;
+
+            if (!claudeKey) {
+                alert('Claude API Key is required!');
+                return;
+            }
+
+            state.claudeApiKey = claudeKey;
+            state.walletAddress = wallet;
+
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('dashboard').classList.remove('hidden');
+            document.getElementById('userInfo').classList.remove('hidden');
+            document.getElementById('userName').textContent = wallet ? wallet.slice(0, 6) + '...' + wallet.slice(-4) : 'User';
+
+            refreshPortfolio();
+        }
+
+        // Logout
+        function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                location.reload();
+            }
+        }
+
+        // Send Message to Claude
+        async function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            
+            if (!message) return;
+
+            addMessage(message, 'user');
+            input.value = '';
+
+            const typingId = addMessage('Claude is analyzing...', 'claude', true);
+
+            try {
+                const response = await fetch('https://api.anthropic.com/v1/messages', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-api-key': state.claudeApiKey,
+                        'anthropic-version': '2023-06-01'
+                    },
+                    body: JSON.stringify({
+                        model: 'claude-sonnet-4-20250514',
+                        max_tokens: 4096,
+                        system: BANKR_SKILL_PROMPT,
+                        messages: [
+                            ...state.conversationHistory,
+                            {
+                                role: 'user',
+                                content: buildContextPrompt(message)
+                            }
+                        ]
+                    })
+                });
+
+                const data = await response.json();
+                removeMessage(typingId);
+
+                if (data.content && data.content[0]) {
+                    const claudeResponse = data.content[0].text;
+                    
+                    state.conversationHistory.push(
+                        { role: 'user', content: message },
+                        { role: 'assistant', content: claudeResponse }
+                    );
+
+                    // Keep conversation manageable
+                    if (state.conversationHistory.length > 20) {
+                        state.conversationHistory = state.conversationHistory.slice(-20);
+                    }
+
+                    addMessage(claudeResponse, 'claude');
+                    
+                    // Check for Bankr actions
+                    checkForBankrAction(claudeResponse);
+                } else {
+                    addMessage('Error: ' + (data.error?.message || 'Unknown error'), 'claude');
+                }
+
+            } catch (error) {
+                removeMessage(typingId);
+                addMessage('Connection error: ' + error.message, 'claude');
+            }
+        }
+
+        // Build context prompt
+        function buildContextPrompt(userMessage) {
+            return `Portfolio: ${JSON.stringify(state.portfolio)}
+Wallet: ${state.walletAddress || 'Not connected'}
+
+User request: ${userMessage}
+
+Provide analysis and actionable recommendations. If executing a trade, use [BANKR_ACTION: ...] format.`;
+        }
+
+        // Check for Bankr actions
+        function checkForBankrAction(response) {
+            const actionPattern = /\[BANKR_ACTION:\s*(\w+)\|(\w+)\|([\d.]+)\|(\w+)\]/g;
+            const matches = [...response.matchAll(actionPattern)];
+
+            matches.forEach(match => {
+                const [_, action, token, amount, chain] = match;
+                showTradeConfirmation(action, token, amount, chain);
+            });
+        }
+
+        // Show trade confirmation
+        function showTradeConfirmation(action, token, amount, chain) {
+            const confirmation = `
+                <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 my-2 rounded">
+                    <p class="font-semibold text-yellow-800">💡 Trade Confirmation Required</p>
+                    <p class="text-sm text-yellow-700 mt-1">
+                        ${action.toUpperCase()} ${amount} ${token} on ${chain.toUpperCase()}
+                    </p>
+                    <div class="mt-3 flex space-x-2">
+                        <button onclick="executeBankrTrade('${action}', '${token}', '${amount}', '${chain}')" 
+                                class="bg-yellow-500 text-white px-4 py-2 rounded text-sm hover:bg-yellow-600">
+                            ✅ Execute Trade
+                        </button>
+                        <button onclick="this.parentElement.parentElement.remove()" 
+                                class="bg-gray-300 text-gray-700 px-4 py-2 rounded text-sm hover:bg-gray-400">
+                            ❌ Cancel
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('chatMessages').insertAdjacentHTML('beforeend', confirmation);
+            document.getElementById('chatMessages').scrollTop = document.getElementById('chatMessages').scrollHeight;
+        }
+
+        // Execute Bankr trade
+        async function executeBankrTrade(action, token, amount, chain) {
+            addMessage(`⏳ Executing ${action} ${amount} ${token} on ${chain}...`, 'claude');
+            
+            try {
+                // Simulate Bankr API call
+                // In production, this would call actual Bankr API
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                
+                const txHash = '0x' + Array(64).fill(0).map(() => Math.floor(Math.random() * 16).toString(16)).join('');
+                
+                addMessage(`✅ Trade executed successfully!
+                
+Action: ${action.toUpperCase()}
+Amount: ${amount} ${token}
+Chain: ${chain.toUpperCase()}
+Tx Hash: ${txHash}
+
+Check on Bankr: https://bankr.bot/tx/${txHash}`, 'claude');
+                
+                // Refresh portfolio after trade
+                setTimeout(refreshPortfolio, 3000);
+                
+            } catch (error) {
+                addMessage(`❌ Trade execution failed: ${error.message}`, 'claude');
+            }
+        }
+
+        // Refresh Portfolio
+        async function refreshPortfolio() {
+            const portfolioDiv = document.getElementById('portfolio');
+            portfolioDiv.innerHTML = '<div class="text-sm text-gray-600">Loading...</div>';
+            
+            // Simulate portfolio fetch
+            setTimeout(() => {
+                state.portfolio = {
+                    'ETH': { amount: 0.5, value: 1000, chain: 'base' },
+                    'USDC': { amount: 500, value: 500, chain: 'base' },
+                    'SOL': { amount: 2, value: 200, chain: 'solana' }
+                };
+                
+                let html = '';
+                for (const [token, data] of Object.entries(state.portfolio)) {
+                    html += `
+                        <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                            <div>
+                                <p class="font-semibold">${token}</p>
+                                <p class="text-xs text-gray-500">${data.amount} • ${data.chain}</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="font-semibold">$${data.value}</p>
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                portfolioDiv.innerHTML = html;
+            }, 1000);
+        }
+
+        // Quick Actions
+        function quickAction(action) {
+            const prompts = {
+                'market_analysis': 'Analyze the current crypto market. Which tokens show the best opportunities?',
+                'portfolio_review': 'Review my portfolio. Should I rebalance? Any recommendations?',
+                'risk_assessment': 'Assess my portfolio risk. What are my exposure levels?',
+                'trading_ideas': 'Give me 3 trading ideas based on current market conditions with entry/exit points.'
+            };
+            
+            document.getElementById('chatInput').value = prompts[action];
+            sendMessage();
+        }
+
+        // Add message
+        function addMessage(text, sender, isTyping = false) {
+            const messagesDiv = document.getElementById('chatMessages');
+            const messageId = 'msg-' + Date.now() + Math.random();
+            
+            const messageDiv = document.createElement('div');
+            messageDiv.id = messageId;
+            messageDiv.className = `chat-message ${sender === 'user' ? 'ml-auto' : ''} max-w-2xl`;
+            
+            const bgColor = sender === 'user' ? 'bg-blue-500 text-white' : 'bg-purple-100';
+            const textColor = sender === 'user' ? 'text-white' : 'text-gray-800';
+            
+            messageDiv.innerHTML = `
+                <div class="${bgColor} rounded-lg p-4">
+                    ${sender === 'claude' ? '<p class="text-sm font-medium text-purple-900 mb-1">Claude AI</p>' : ''}
+                    <p class="${textColor} whitespace-pre-wrap">${text}</p>
+                    ${isTyping ? '<div class="flex space-x-1 mt-2"><div class="w-2 h-2 bg-purple-500 rounded-full animate-bounce"></div><div class="w-2 h-2 bg-purple-500 rounded-full animate-bounce" style="animation-delay: 0.2s"></div><div class="w-2 h-2 bg-purple-500 rounded-full animate-bounce" style="animation-delay: 0.4s"></div></div>' : ''}
+                </div>
+            `;
+            
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            
+            return messageId;
+        }
+
+        // Remove message
+        function removeMessage(messageId) {
+            const msg = document.getElementById(messageId);
+            if (msg) msg.remove();
+        }
+    </script>
+</body>
+</html>
